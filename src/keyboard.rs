@@ -7,7 +7,7 @@ impl Keyboard {
     pub fn wait_and_read_scancode() -> u8 {
         unsafe {
             loop {
-                let mut status: u8;
+                let status: u8; // useless mut
                 core::arch::asm!(
                     "in al, dx",
                     in("dx") KEYBOARD_STATUS_PORT,
@@ -19,7 +19,7 @@ impl Keyboard {
                 }
             }
             
-            let mut value: u8;
+            let value: u8; // useless mut 
             core::arch::asm!(
                 "in al, dx",
                 in("dx") KEYBOARD_DATA_PORT,
@@ -31,56 +31,64 @@ impl Keyboard {
     }
 
     pub fn scancode_to_char(scancode: u8, shift: bool) -> Option<char> {
-        match scancode {
-            0x1E => Some(if shift { 'A' } else { 'a' }),
-            0x30 => Some(if shift { 'B' } else { 'b' }),
-            0x2E => Some(if shift { 'C' } else { 'c' }),
-            0x20 => Some(if shift { 'D' } else { 'd' }),
-            0x12 => Some(if shift { 'E' } else { 'e' }),
-            0x21 => Some(if shift { 'F' } else { 'f' }),
-            0x22 => Some(if shift { 'G' } else { 'g' }),
-            0x23 => Some(if shift { 'H' } else { 'h' }),
-            0x17 => Some(if shift { 'I' } else { 'i' }),
-            0x24 => Some(if shift { 'J' } else { 'j' }),
-            0x25 => Some(if shift { 'K' } else { 'k' }),
-            0x26 => Some(if shift { 'L' } else { 'l' }),
-            0x32 => Some(if shift { 'M' } else { 'm' }),
-            0x31 => Some(if shift { 'N' } else { 'n' }),
-            0x18 => Some(if shift { 'O' } else { 'o' }),
-            0x19 => Some(if shift { 'P' } else { 'p' }),
-            0x10 => Some(if shift { 'Q' } else { 'q' }),
-            0x13 => Some(if shift { 'R' } else { 'r' }),
-            0x1F => Some(if shift { 'S' } else { 's' }),
-            0x14 => Some(if shift { 'T' } else { 't' }),
-            0x16 => Some(if shift { 'U' } else { 'u' }),
-            0x2F => Some(if shift { 'V' } else { 'v' }),
-            0x11 => Some(if shift { 'W' } else { 'w' }),
-            0x2D => Some(if shift { 'X' } else { 'x' }),
-            0x15 => Some(if shift { 'Y' } else { 'y' }),
-            0x2C => Some(if shift { 'Z' } else { 'z' }),
-            0x02 => Some(if shift { '!' } else { '1' }),
-            0x03 => Some(if shift { '@' } else { '2' }),
-            0x04 => Some(if shift { '#' } else { '3' }),
-            0x05 => Some(if shift { '$' } else { '4' }),
-            0x06 => Some(if shift { '%' } else { '5' }),
-            0x07 => Some(if shift { '^' } else { '6' }),
-            0x08 => Some(if shift { '&' } else { '7' }),
-            0x09 => Some(if shift { '*' } else { '8' }),
-            0x0A => Some(if shift { '(' } else { '9' }),
-            0x0B => Some(if shift { ')' } else { '0' }),
-            0x39 => Some(' '),
-            0x0C => Some(if shift { '_' } else { '-' }),
-            0x0D => Some(if shift { '+' } else { '=' }),
-            0x1A => Some(if shift { '{' } else { '[' }),
-            0x1B => Some(if shift { '}' } else { ']' }),
-            0x27 => Some(if shift { ':' } else { ';' }),
-            0x28 => Some(if shift { '"' } else { '\'' }),
-            0x33 => Some(if shift { '<' } else { ',' }),
-            0x34 => Some(if shift { '>' } else { '.' }),
-            0x35 => Some(if shift { '?' } else { '/' }),
-            0x29 => Some(if shift { '~' } else { '`' }),
-            0x2B => Some(if shift { '|' } else { '\\' }),
-            _ => None,
+
+        // ignore key release events ps/2 set 1
+        if scancode & 0x80 != 0 {
+            return None;
         }
+        let (normal, shifted) = match scancode {
+            0x1E => ('a', 'A'),
+            0x30 => ('b', 'B'),
+            0x2E => ('c', 'C'),
+            0x20 => ('d', 'D'),
+            0x12 => ('e', 'E'),
+            0x21 => ('f', 'F'),
+            0x22 => ('g', 'G'),
+            0x23 => ('h', 'H'),
+            0x17 => ('i', 'I'),
+            0x24 => ('j', 'J'),
+            0x25 => ('k', 'K'),
+            0x26 => ('l', 'L'),
+            0x32 => ('m', 'M'),
+            0x31 => ('n', 'N'),
+            0x18 => ('o', 'O'),
+            0x19 => ('p', 'P'),
+            0x10 => ('q', 'Q'),
+            0x13 => ('r', 'R'),
+            0x1F => ('s', 'S'),
+            0x14 => ('t', 'T'),
+            0x16 => ('u', 'U'),
+            0x2F => ('v', 'V'),
+            0x11 => ('w', 'W'),
+            0x2D => ('x', 'X'),
+            0x15 => ('y', 'Y'),
+            0x2C => ('z', 'Z'),
+
+            0x02 => ('1', '!'),
+            0x03 => ('2', '@'),
+            0x04 => ('3', '#'),
+            0x05 => ('4', '$'),
+            0x06 => ('5', '%'),
+            0x07 => ('6', '^'),
+            0x08 => ('7', '&'),
+            0x09 => ('8', '*'),
+            0x0A => ('9', '('),
+            0x0B => ('0', ')'),
+
+            0x39 => (' ', ' '),
+            0x0C => ('-', '_'),
+            0x0D => ('=', '+'),
+            0x1A => ('[', '{'),
+            0x1B => (']', '}'),
+            0x27 => (';', ':'),
+            0x28 => ('\'', '"'),
+            0x33 => (',', '<'),
+            0x34 => ('.', '>'),
+            0x35 => ('/', '?'),
+            0x29 => ('`', '~'),
+            0x2B => ('\\', '|'),
+            _ => return None,
+        };
+        Some(if shift { shifted } else { normal })
     }
 }
